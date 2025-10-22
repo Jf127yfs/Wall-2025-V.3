@@ -15,15 +15,9 @@ const TARGET_FOLDER_ID = '1iR4UQ1V8Iy4IIbqN5Ifzi6zUNt8bRueB';
 // ============================================
 
 /**
- * Creates a custom menu in the spreadsheet UI for admin tasks.
- * This runs automatically when the spreadsheet is opened.
+ * NOTE: Menu creation has been moved to MenuBuilder.gs to avoid conflicts.
+ * The unified onOpen() function there creates all menus including Admin Tools.
  */
-function onOpen() {
-  SpreadsheetApp.getUi()
-      .createMenu('Admin Tools')
-      .addItem('Export All Sheets as CSV', 'exportAllSheetsAsCsv')
-      .addToUi();
-}
 
 /**
  * Retrieves the dedicated Drive folder using the fixed ID.

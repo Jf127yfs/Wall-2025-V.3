@@ -99,21 +99,10 @@ const SPEC = [
 // SECTION 2: MENU SYSTEM
 // ============================================================================
 
-function onOpen() {
-  var ui = SpreadsheetApp.getUi();
-  ui.createMenu('📊 Analytics')
-    .addItem('▶️ Run All Analytics', 'runAllAnalytics')
-    .addSeparator()
-    .addItem('🔨 Build Pan Sheets', 'buildPanSheets')
-    .addItem('📊 Build Distributions', 'buildDistributions')
-    .addItem('📈 Build Cramér\'s V', 'buildCramersVClean')
-    .addSeparator()
-    .addItem('🔍 Run DDD (All)', 'runDDDAll')
-    .addItem('🔍 Run DDD (Checked-In Only)', 'runDDDCheckedIn')
-    .addSeparator()
-    .addItem('✅ Check Setup', 'checkSetup')
-    .addToUi();
-}
+/**
+ * NOTE: Menu creation has been moved to MenuBuilder.gs to avoid conflicts.
+ * The unified onOpen() function there creates all menus including Analytics.
+ */
 
 // ============================================================================
 // SECTION 3: ORCHESTRATOR FUNCTIONS

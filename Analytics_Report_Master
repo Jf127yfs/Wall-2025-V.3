@@ -53,15 +53,9 @@ const GAMING_MUSIC_CODES = [1, 2, 3, 4, 6];
 // ============================================================================
 
 /**
- * Creates custom menu when spreadsheet opens
+ * NOTE: Menu creation has been moved to MenuBuilder.gs to avoid conflicts.
+ * The unified onOpen() function there creates all menus including Analytics.
  */
-function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu('📊 Analytics')
-    .addItem('🔨 Build Pan Sheets (Requires Pan_Analytics.gs)', 'PLACEHOLDER_FOR_PAN_SHEETS')
-    .addItem('⭐ Generate Master Label Report', 'generateMasterLabelReport')
-    .addToUi();
-}
 
 
 /**
