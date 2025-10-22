@@ -1,0 +1,189 @@
+#!/bin/bash
+# Manual Push Guide for Wall 2025 V.3 Consolidation
+
+cat << 'EOF'
+╔════════════════════════════════════════════════════════════════╗
+║   WALL 2025 V.3 - MANUAL PUSH INSTRUCTIONS                    ║
+╚════════════════════════════════════════════════════════════════╝
+
+📦 WHAT YOU'RE PUSHING:
+   ✅ 3 commits with complete consolidation
+   ✅ 28 files (22 code, 4 docs, 2 config)
+   ✅ All syntax errors fixed
+   ✅ Comprehensive documentation
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP-BY-STEP INSTRUCTIONS:
+
+1️⃣  PUSH TO ORIGINAL REPO (Wall-2025-V.3)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+From your terminal/command line:
+
+    cd /path/to/Wall-2025-V.3
+    git push origin main
+
+If that doesn't work, you may need to:
+
+    # Authenticate with GitHub
+    git push https://YOUR_TOKEN@github.com/Jf127yfs/Wall-2025-V.3.git main
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2️⃣  CREATE NEW REPO (Wall-2025-V.3-Combined)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Go to GitHub:
+    https://github.com/new
+
+Repository settings:
+    Name:           Wall-2025-V.3-Combined
+    Description:    Consolidated Google Apps Script event management system
+    Visibility:     Private or Public (your choice)
+    ❌ DO NOT initialize with README (we have one)
+
+Click: "Create repository"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3️⃣  PUSH TO NEW COMBINED REPO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After creating the repo, GitHub will show you commands. Use:
+
+    cd /path/to/Wall-2025-V.3
+    git remote add combined https://github.com/Jf127yfs/Wall-2025-V.3-Combined.git
+    git push -u combined main
+
+Or directly:
+
+    git push https://github.com/Jf127yfs/Wall-2025-V.3-Combined.git main
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+4️⃣  VERIFY ON GITHUB
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Visit: https://github.com/Jf127yfs/Wall-2025-V.3-Combined
+
+Check:
+    ✅ All 28 files present
+    ✅ README.md displays correctly
+    ✅ TRIGGERS.md accessible
+    ✅ No MapCode.gs present (deleted)
+    ✅ MenuBuilder.gs present (new)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📝 TROUBLESHOOTING:
+
+If you get 403 or authentication errors:
+
+Option A - Use Personal Access Token:
+    1. Go to: https://github.com/settings/tokens
+    2. Generate new token (classic)
+    3. Select scopes: repo (all)
+    4. Copy the token
+    5. Use: git push https://YOUR_TOKEN@github.com/Jf127yfs/Wall-2025-V.3-Combined.git main
+
+Option B - Use GitHub CLI:
+    gh auth login
+    gh repo create Wall-2025-V.3-Combined --public
+    git push -u origin main
+
+Option C - Use GitHub Desktop:
+    1. Open GitHub Desktop
+    2. File → Add Local Repository
+    3. Select: /path/to/Wall-2025-V.3
+    4. Push to origin
+    5. Repository → Push to → New remote
+    6. Name: combined
+    7. URL: https://github.com/Jf127yfs/Wall-2025-V.3-Combined.git
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 WHAT'S IN THE 3 COMMITS:
+
+Commit 1: ffc8a40
+    📜 Add automated push script for deployment
+
+Commit 2: 1325ccc
+    📘 Add comprehensive deployment guide for Wall-2025-V.3-Combined
+
+Commit 3: a6b4c78
+    ✨ Final consolidation: Documentation and cleanup
+       - README.md (comprehensive)
+       - TRIGGERS.md (setup guide)
+       - CONSOLIDATION_NOTES.md (changelog)
+       - appsscript.json (manifest)
+       - Deleted MapCode.gs (duplicate)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📂 FILES READY TO PUSH (28 total):
+
+Backend (.gs files - 15):
+    ✅ Analytics_Report_Master
+    ✅ Automation
+    ✅ Code (106K)
+    ✅ Config (centralized)
+    ✅ DDD
+    ✅ DataClean
+    ✅ Export_CSV
+    ✅ Guest_Similarity
+    ✅ MenuBuilder (NEW - unified menus)
+    ✅ Pan_Analytics
+    ✅ Pan_Validation
+    ✅ Router
+    ✅ SheetDesc
+    ✅ Utilities
+    ✅ V_Cramer
+
+Frontend (.html files - 7):
+    ✅ CheckInInterface
+    ✅ Display
+    ✅ intro
+    ✅ map
+    ✅ MapDisplay
+    ✅ mm
+    ✅ wall (syntax fixed)
+
+Documentation (.md files - 4):
+    ✅ README.md (14K)
+    ✅ TRIGGERS.md (7.2K)
+    ✅ CONSOLIDATION_NOTES.md (11K)
+    ✅ DEPLOYMENT_GUIDE.md
+
+Config (2):
+    ✅ appsscript.json
+    ✅ PUSH_TO_COMBINED.sh
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 AFTER PUSHING:
+
+1. Verify on GitHub
+2. Deploy to Google Apps Script:
+   - Open Google Sheets
+   - Extensions → Apps Script
+   - Copy all .gs and .html files
+   - Upload appsscript.json
+   - Deploy as Web App
+
+3. Set up triggers:
+   setupAutomation()
+
+4. Test all functionality
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Need more help? Check:
+    📖 README.md - Complete documentation
+    📖 TRIGGERS.md - Trigger setup
+    📖 DEPLOYMENT_GUIDE.md - Full deployment guide
+
+╔════════════════════════════════════════════════════════════════╗
+║   READY TO DEPLOY! 🎉                                         ║
+╚════════════════════════════════════════════════════════════════╝
+EOF
