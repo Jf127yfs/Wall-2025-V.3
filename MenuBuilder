@@ -1,0 +1,46 @@
+/**
+ * ============================================================================
+ * MENUBUILDER.GS - Unified Menu System
+ * ============================================================================
+ * Consolidates all onOpen() menu definitions into a single function
+ * to prevent conflicts and ensure all menu items are available.
+ */
+
+/**
+ * Creates custom menus when the spreadsheet is opened
+ * This function replaces individual onOpen() functions from:
+ * - Export_CSV.gs
+ * - SheetDesc.gs
+ * - Pan_Analytics.gs
+ * - Analytics_Report_Master.gs
+ */
+function onOpen() {
+  const ui = SpreadsheetApp.getUi();
+
+  // Admin Tools Menu (from Export_CSV.gs)
+  ui.createMenu('🔧 Admin Tools')
+    .addItem('Export All Sheets as CSV', 'exportAllSheetsAsCsv')
+    .addToUi();
+
+  // Documentation Menu (from SheetDesc.gs)
+  ui.createMenu('📋 Documentation')
+    .addItem('Generate Master_Desc', 'generateMasterDesc')
+    .addItem('Refresh All Analytics', 'refreshAllAnalytics')
+    .addToUi();
+
+  // Analytics Menu (consolidated from Pan_Analytics.gs and Analytics_Report_Master.gs)
+  ui.createMenu('📊 Analytics')
+    .addItem('▶️ Run All Analytics', 'runAllAnalytics')
+    .addSeparator()
+    .addItem('🔨 Build Pan Sheets', 'buildPanSheets')
+    .addItem('📊 Build Distributions', 'buildDistributions')
+    .addItem('📈 Build Cramér\'s V', 'buildCramersVClean')
+    .addSeparator()
+    .addItem('⭐ Generate Master Label Report', 'generateMasterLabelReport')
+    .addSeparator()
+    .addItem('🔍 Run DDD (All)', 'runDDDAll')
+    .addItem('🔍 Run DDD (Checked-In Only)', 'runDDDCheckedIn')
+    .addSeparator()
+    .addItem('✅ Check Setup', 'checkSetup')
+    .addToUi();
+}
