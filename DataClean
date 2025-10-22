@@ -1,0 +1,547 @@
+/**
+ * ============================================================================
+ * DDD.gs - Data Disruptor Detection Script
+ * ============================================================================
+ * * DDD = Data Disruptor Detected
+ * * PURPOSE:
+ * Analyzes "Form Responses (Clean)" to identify:
+ * - Guests who didn't follow instructions
+ * - Inconsistent or contradictory responses  
+ * - Suspicious patterns suggesting dishonesty
+ * - Joke responses or minimal effort
+ * * COMPATIBILITY:
+ * - Works with updated Form Responses (Clean) structure (26 columns)
+ * - Reads UID directly from Form Responses (Clean)
+ * * CREATES:
+ * - "DDD" sheet with all violation flags
+ * - "DDD Report" sheet with detailed analysis (UID ONLY)
+ * * TO USE:
+ * 1. Ensure "Form Responses (Clean)" exists (run DataClean.gs first)
+ * 2. Go to Extensions > Apps Script
+ * 3. Run detectDataDisruptors() function
+ */
+
+function detectDataDisruptors() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cleanSheet = ss.getSheetByName('Form Responses (Clean)');
+  
+  // Validation check
+  if (!cleanSheet) {
+    SpreadsheetApp.getUi().alert(
+      'Error: "Form Responses (Clean)" sheet not found!\n\n' +
+      'Please run DataClean.gs first to create the cleaned dataset.'
+    );
+    return;
+  }
+  
+  // Get data from clean sheet
+  const cleanData = cleanSheet.getDataRange().getValues();
+  const cleanHeaders = cleanData[0];
+  const cleanRows = cleanData.slice(1);
+  
+  // Find Screen Name and UID columns in Form Responses (Clean)
+  const screenNameCol = cleanHeaders.indexOf('Screen Name');
+  const uidCol = cleanHeaders.indexOf('UID');
+  
+  if (screenNameCol === -1 || uidCol === -1) {
+    SpreadsheetApp.getUi().alert(
+      'Error: Could not find "Screen Name" or "UID" columns in Form Responses (Clean)!\n\n' +
+      'Please ensure DataClean.gs has been run successfully.'
+    );
+    return;
+  }
+  
+  Logger.log('Screen Name column: ' + screenNameCol + ', UID column: ' + uidCol);
+  
+  // Define all DDD flag columns
+  const dddHeaders = [
+    'UID', // CHANGED: UID is the primary identifier (Col 1)
+    'DDD - Birthday Format',
+    'DDD - More Than 3 Interests',
+    'DDD - Unknown Guest',
+    'DDD - No Song Request',
+    'DDD - Vague Song Request',
+    'DDD - Multiple Songs Listed',
+    'DDD - No Artist Listed',
+    'DDD - Barely Knows Host',
+    'DDD - Fresh Acquaintance',
+    'DDD - Host Ambiguity',
+    'DDD - Age/Birthday Mismatch',
+    'DDD - Education/Career Implausibility',
+    'DDD - Meme/Joke Response',
+    'DDD - Music/Artist Genre Mismatch',
+    'DDD - Minimum Effort Detected',
+    'DDD - Stranger Danger',
+    'DDD - Relationship Contradiction',
+    'DDD - Special Snowflake Syndrome',
+    // 'DDD - Suspiciously Generic', // REMOVED TO BALANCE ARRAY SIZE
+    'DDD - Too Many Violations Detected', // NEW: Flag for high composite score (Col 21)
+    'DDD - Composite Liar Score'         // Col 22
+  ];
+  
+  // Column indices (0-based) for Form Responses (Clean)
+  const COL = {
+    TIMESTAMP: 0,
+    BIRTHDAY: 1,
+    ZODIAC: 2,
+    AGE_RANGE: 3,
+    EDUCATION: 4,
+    ZIP: 5,
+    ETHNICITY: 6,
+    GENDER: 7,
+    ORIENTATION: 8,
+    INDUSTRY: 9,
+    ROLE: 10,
+    KNOW_HOST: 11,
+    WHICH_HOST: 12,
+    HOW_WELL: 13,
+    INTERESTS: 14,
+    MUSIC: 15,
+    ARTIST: 16,
+    SONG: 17,
+    PURCHASE: 18,
+    WORST_TRAIT: 19,
+    SOCIAL_STANCE: 20
+    // Columns 21-25 are Screen Name, UID, and event day data
+  };
+  
+  // Log for detailed reporting
+  const detectionLog = [];
+  let totalDisruptors = 0;
+  
+  // Process each row and generate DDD flags
+  const dddResults = cleanRows.map((cleanRow, idx) => {
+    const rowNum = idx + 2; // Account for header row
+    
+    // Extract UID from Form Responses (Clean)
+    const uid = cleanRow[uidCol] || 'No UID';
+    
+    // Analyze the clean row for violations - PASSING UID INSTEAD OF SCREEN NAME
+    const flags = analyzeSuspiciousPatterns(cleanRow, rowNum, COL, detectionLog, uid);
+    
+    // Combine UID and all DDD flags (flags array is 21 items long)
+    // FIX: Using .concat() instead of spread operator for safer array merging
+    return [uid].concat(flags); 
+  });
+  
+  // Create or clear DDD sheet
+  let dddSheet = ss.getSheetByName('DDD');
+  if (dddSheet) {
+    dddSheet.clear();
+  } else {
+    dddSheet = ss.insertSheet('DDD');
+  }
+  
+  // Write headers
+  // Line 138: No change needed here.
+  dddSheet.getRange(1, 1, 1, dddHeaders.length).setValues([dddHeaders]);
+  
+  // Write DDD results
+  if (dddResults.length > 0) {
+    // Line 141: This range now correctly uses dddHeaders.length (22)
+    dddSheet.getRange(2, 1, dddResults.length, dddHeaders.length).setValues(dddResults);
+  }
+  
+  // Format DDD sheet
+  formatDDDSheet(dddSheet, dddHeaders.length, dddResults.length);
+  
+  // Create detailed DDD report
+  createDDDReport(ss, detectionLog, dddResults.length);
+  
+  // Count total disruptors (anyone with Liar Score > 0)
+  dddResults.forEach(row => {
+    const liarScore = row[row.length - 1]; // Last column
+    if (liarScore > 0) {
+      totalDisruptors++;
+    }
+  });
+  
+  SpreadsheetApp.getUi().alert(
+    `🚨 Data Disruptor Detection Complete! 🚨\n\n` +
+    `Total Responses: ${dddResults.length}\n` +
+    `Data Disruptors Found: ${totalDisruptors}\n` +
+    `Clean Rate: ${((dddResults.length - totalDisruptors) / dddResults.length * 100).toFixed(1)}%\n\n` +
+    `Check the "DDD" and "DDD Report" sheets for details.`
+  );
+}
+
+/**
+ * Analyzes a single row for suspicious patterns and returns violation flags
+ */
+function analyzeSuspiciousPatterns(row, rowNum, COL, log, uid) {
+  // FIX: Initialize flags array to 21 elements (0-20) to prevent size mismatch errors.
+  // The structure is 20 binary flags (index 0-19) + 1 Liar Score (index 20).
+  const flags = new Array(21).fill(0); 
+  let liarScore = 0;
+  
+  // Helper function to log violations - NOW USING UID
+  function logViolation(violationType, description) {
+    log.push({
+      uid: uid, // CHANGED: Using UID instead of screenName
+      row: rowNum,
+      violation: violationType,
+      description: description
+    });
+  }
+  
+  // --- DDD 1: Birthday Format (Index 0) ---
+  const birthday = String(row[COL.BIRTHDAY] || '').trim();
+  const birthdayFlag = !birthday || !birthday.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/);
+  flags[0] = birthdayFlag ? 1 : 0;
+  if (birthdayFlag) {
+    liarScore += 1;
+    logViolation('Birthday Format', `Invalid birthday format: "${birthday}"`);
+  }
+  
+  // --- DDD 2: More Than 3 Interests (Index 1) ---
+  const interests = String(row[COL.INTERESTS] || '').trim();
+  const interestCount = interests ? interests.split(/[;,]/).length : 0;
+  const tooManyInterests = interestCount > 3;
+  flags[1] = tooManyInterests ? 1 : 0;
+  if (tooManyInterests) {
+    liarScore += 2;
+    logViolation('More Than 3 Interests', `Listed ${interestCount} interests (max 3 allowed)`);
+  }
+  
+  // --- DDD 3: Unknown Guest (Index 2) ---
+  const knowHost = String(row[COL.KNOW_HOST] || '').toLowerCase().trim();
+  const unknownGuest = knowHost === 'no' || knowHost === '';
+  flags[2] = unknownGuest ? 1 : 0;
+  if (unknownGuest) {
+    liarScore += 5;
+    logViolation('Unknown Guest', 'Claims not to know the host');
+  }
+  
+  // --- DDD 4: No Song Request (Index 3) ---
+  const song = String(row[COL.SONG] || '').trim();
+  const noSong = !song || song.toLowerCase() === 'none' || song.toLowerCase() === 'n/a';
+  flags[3] = noSong ? 1 : 0;
+  if (noSong) {
+    liarScore += 1;
+    logViolation('No Song Request', 'Did not provide a song request');
+  }
+  
+  // --- DDD 5: Vague Song Request (Index 4) ---
+  const vagueSong = song && song.length > 0 && song.length < 10;
+  flags[4] = vagueSong ? 1 : 0;
+  if (vagueSong) {
+    liarScore += 1;
+    logViolation('Vague Song Request', `Very short song request: "${song}"`);
+  }
+  
+  // --- DDD 6: Multiple Songs Listed (Index 5) ---
+  const multipleSongs = song.includes(',') || song.includes('/') || song.includes('&') || song.includes(' or ');
+  flags[5] = multipleSongs ? 1 : 0;
+  if (multipleSongs) {
+    liarScore += 1;
+    logViolation('Multiple Songs Listed', `Listed multiple songs: "${song}"`);
+  }
+  
+  // --- DDD 7: No Artist Listed (Index 6) ---
+  const artist = String(row[COL.ARTIST] || '').trim();
+  const noArtist = !artist || artist.toLowerCase() === 'none' || artist.toLowerCase() === 'n/a';
+  flags[6] = noArtist ? 1 : 0;
+  if (noArtist && !noSong) {
+    liarScore += 1;
+    logViolation('No Artist Listed', 'Provided song but no artist');
+  }
+  
+  // --- DDD 8: Barely Knows Host (Index 7) ---
+  const howWell = String(row[COL.HOW_WELL] || '').toLowerCase().trim();
+  const barelyKnows = howWell.includes('barely') || howWell.includes('not well') || howWell === 'acquaintance';
+  flags[7] = barelyKnows ? 1 : 0;
+  if (barelyKnows) {
+    liarScore += 2;
+    logViolation('Barely Knows Host', `Barely knows host: "${howWell}"`);
+  }
+  
+  // --- DDD 9: Fresh Acquaintance (Index 8) ---
+  const freshAcquaintance = howWell.includes('just met') || howWell.includes('recently') || howWell.includes('new');
+  flags[8] = freshAcquaintance ? 1 : 0;
+  if (freshAcquaintance) {
+    liarScore += 3;
+    logViolation('Fresh Acquaintance', `Just met the host: "${howWell}"`);
+  }
+  
+  // --- DDD 10: Host Ambiguity (Index 9) ---
+  const whichHost = String(row[COL.WHICH_HOST] || '').trim();
+  const hostAmbiguous = !whichHost || whichHost.toLowerCase().includes('both') || whichHost.toLowerCase().includes('not sure');
+  flags[9] = hostAmbiguous ? 1 : 0;
+  if (hostAmbiguous && knowHost.includes('yes')) {
+    liarScore += 2;
+    logViolation('Host Ambiguity', `Unclear which host they know: "${whichHost}"`);
+  }
+  
+  // --- DDD 11: Age/Birthday Mismatch (Index 10) ---
+  const ageRange = String(row[COL.AGE_RANGE] || '').trim();
+  let ageMismatch = false;
+  if (birthday.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/)) {
+    const birthYear = parseInt(birthday.split('/')[2]);
+    const currentYear = new Date().getFullYear();
+    const calculatedAge = currentYear - birthYear;
+    
+    // Check if the calculated age falls outside the stated age range
+    const rangeMatch = ageRange.match(/(\d+)-(\d+)/);
+    if (rangeMatch) {
+      const minAge = parseInt(rangeMatch[1]);
+      const maxAge = parseInt(rangeMatch[2]);
+      if (calculatedAge < minAge || calculatedAge > maxAge) ageMismatch = true;
+    }
+  }
+  flags[10] = ageMismatch ? 1 : 0;
+  if (ageMismatch) {
+    liarScore += 3;
+    logViolation('Age/Birthday Mismatch', `Age range "${ageRange}" doesn't match birthday "${birthday}"`);
+  }
+  
+  // --- DDD 12: Education/Career Implausibility (Index 11) ---
+  const education = String(row[COL.EDUCATION] || '').toLowerCase();
+  const role = String(row[COL.ROLE] || '').toLowerCase();
+  const implausible = (education.includes('high school') && (role.includes('director') || role.includes('vp') || role.includes('ceo'))) ||
+    (education.includes('phd') && ageRange.includes('18-24')) ||
+    (education.includes('masters') && ageRange.includes('18-24')); // Added Masters/young age check
+  flags[11] = implausible ? 1 : 0;
+  if (implausible) {
+    liarScore += 4;
+    logViolation('Education/Career Implausibility', `Education "${education}" seems mismatched with role "${role}"`);
+  }
+  
+  // --- DDD 13: Meme/Joke Response (Index 12) ---
+  const worstTrait = String(row[COL.WORST_TRAIT] || '').toLowerCase();
+  const memeKeywords = ['too awesome', 'too perfect', 'none', 'n/a', 'lol', 'lmao', 'haha', 'idk'];
+  const isMeme = memeKeywords.some(keyword => worstTrait.includes(keyword));
+  flags[12] = isMeme ? 1 : 0;
+  if (isMeme) {
+    liarScore += 2;
+    logViolation('Meme/Joke Response', `Joke response detected: "${worstTrait}"`);
+  }
+  
+  // --- DDD 14: Music/Artist Genre Mismatch (Index 13) ---
+  const musicGenre = String(row[COL.MUSIC] || '').toLowerCase();
+  const genreMismatch = (musicGenre.includes('classical') && artist.toLowerCase().includes('drake')) ||
+    (musicGenre.includes('country') && artist.toLowerCase().includes('metallica')) ||
+    (musicGenre.includes('rap') && artist.toLowerCase().includes('mozart')) ||
+    (musicGenre.includes('electronic') && artist.toLowerCase().includes('adele')); // Added one more mismatch
+  flags[13] = genreMismatch ? 1 : 0;
+  if (genreMismatch) {
+    liarScore += 2;
+    logViolation('Music/Artist Genre Mismatch', `Genre "${musicGenre}" doesn't match artist "${artist}"`);
+  }
+  
+  // --- DDD 15: Minimum Effort Detected (Index 14) ---
+  const totalChars = String(row.slice(COL.AGE_RANGE, COL.SOCIAL_STANCE + 1).join('')).length; // Focus on core questions
+  const minEffort = totalChars < 150 || interests.length < 5 || worstTrait.length < 5; // Increased total char threshold
+  flags[14] = minEffort ? 1 : 0;
+  if (minEffort) {
+    liarScore += 2;
+    logViolation('Minimum Effort Detected', `Very short responses (${totalChars} chars total)`);
+  }
+  
+  // --- DDD 16: Stranger Danger (Index 15) ---
+  const strangerDanger = unknownGuest && (barelyKnows || freshAcquaintance);
+  flags[15] = strangerDanger ? 1 : 0;
+  if (strangerDanger) {
+    liarScore += 5;
+    logViolation('Stranger Danger', 'Multiple indicators of not knowing host');
+  }
+  
+  // --- DDD 17: Relationship Contradiction (Index 16) ---
+  const contradiction = (knowHost.includes('yes') && (howWell.includes('never') || howWell.includes("don't"))) ||
+    (knowHost.includes('no') && howWell.includes('well') || howWell.includes('close'));
+  flags[16] = contradiction ? 1 : 0; 
+  if (contradiction) {
+    liarScore += 4;
+    logViolation('Relationship Contradiction', `"${knowHost}" contradicts "${howWell}"`);
+  }
+  
+  // --- DDD 18: Special Snowflake Syndrome (Index 17) ---
+  const specialSnowflake = interests.toLowerCase().includes('unicorn') || 
+    interests.toLowerCase().includes('quantum') ||
+    worstTrait.toLowerCase().includes('care too much') ||
+    worstTrait.toLowerCase().includes('too nice');
+  flags[17] = specialSnowflake ? 1 : 0;
+  if (specialSnowflake) {
+    liarScore += 1;
+    logViolation('Special Snowflake Syndrome', 'Overly unique or self-aggrandizing responses');
+  }
+  
+  // --- DDD 19: Suspiciously Generic (Index 18) ---
+  const genericKeywords = ['stuff', 'things', 'whatever', 'anything', 'nothing special'];
+  const tooGeneric = genericKeywords.some(keyword => 
+    interests.includes(keyword) || worstTrait.includes(keyword) || song.includes(keyword)
+  );
+  flags[18] = tooGeneric ? 1 : 0;
+  // NOTE: DDD 19 (Suspiciously Generic) is now index 18
+  
+  if (tooGeneric) {
+    liarScore += 1;
+    logViolation('Suspiciously Generic', 'Extremely vague or generic responses');
+  }
+
+  // --- DDD 20: Too Many Violations Detected (Index 19) ---
+  const tooManyViolations = liarScore >= 5;
+  flags[19] = tooManyViolations ? 1 : 0;
+  if (tooManyViolations) {
+    // Log this as a severe composite warning
+    logViolation('Too Many Violations Detected', `Composite score of ${liarScore} (5+ is high-risk)`);
+  }
+  
+  // --- DDD 21: Composite Liar Score (Index 20) ---
+  flags[20] = liarScore;
+  
+  return flags;
+}
+
+/**
+ * Formats the DDD sheet for readability
+ */
+function formatDDDSheet(sheet, numCols, numRows) {
+  // Freeze header row and first column (UID)
+  sheet.setFrozenRows(1);
+  sheet.setFrozenColumns(1); // Now only freezes the UID column
+  
+  // Format header
+  const headerRange = sheet.getRange(1, 1, 1, numCols);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#434343');
+  headerRange.setFontColor('#ffffff');
+  headerRange.setHorizontalAlignment('center');
+  
+  // Set column widths
+  sheet.setColumnWidth(1, 100); // UID
+  // The new column (21) is before the Liar Score (22)
+  for (let i = 2; i <= numCols - 2; i++) { // DDD flags start at Col 2 and end before the last two columns
+    sheet.setColumnWidth(i, 80); // DDD flags
+  }
+  sheet.setColumnWidth(numCols - 1, 120); // Too Many Violations
+  sheet.setColumnWidth(numCols, 120); // Liar Score
+  
+  // Conditional formatting for flags
+  if (numRows > 0) {
+    // Apply conditional formatting to all flag columns (Col 2 up to numCols - 1, which is Liar Score)
+    for (let col = 2; col <= numCols - 1; col++) { 
+      const range = sheet.getRange(2, col, numRows, 1);
+      
+      // Highlight violations in red
+      const rule = SpreadsheetApp.newConditionalFormatRule()
+        .whenNumberGreaterThan(0)
+        .setBackground('#f4cccc')
+        .setRanges([range])
+        .build();
+      
+      const rules = sheet.getConditionalFormatRules();
+      rules.push(rule);
+      sheet.setConditionalFormatRules(rules);
+    }
+    
+    // Special formatting for Liar Score (last column)
+    const scoreRange = sheet.getRange(2, numCols, numRows, 1);
+    scoreRange.setFontWeight('bold');
+    
+    // Color code liar scores
+    const scoreRules = [
+      SpreadsheetApp.newConditionalFormatRule()
+        .whenNumberGreaterThanOrEqualTo(10)
+        .setBackground('#cc0000')
+        .setFontColor('#ffffff')
+        .setRanges([scoreRange])
+        .build(),
+      SpreadsheetApp.newConditionalFormatRule()
+        .whenNumberBetween(5, 9)
+        .setBackground('#ff9900')
+        .setRanges([scoreRange])
+        .build(),
+      SpreadsheetApp.newConditionalFormatRule()
+        .whenNumberBetween(1, 4)
+        .setBackground('#ffff00')
+        .setRanges([scoreRange])
+        .build()
+    ];
+    
+    const allRules = sheet.getConditionalFormatRules();
+    sheet.setConditionalFormatRules(allRules.concat(scoreRules));
+  }
+  
+  // Auto-resize all columns
+  sheet.autoResizeColumns(1, numCols);
+}
+
+/**
+ * Creates a detailed DDD report sheet - UPDATED TO USE UID
+ */
+function createDDDReport(ss, log, totalResponses) {
+  // Create or clear report sheet
+  let reportSheet = ss.getSheetByName('DDD Report');
+  if (reportSheet) {
+    reportSheet.clear();
+  } else {
+    reportSheet = ss.insertSheet('DDD Report');
+  }
+  
+  // Write report header - ALL ROWS MUST HAVE 4 COLUMNS
+  const reportData = [
+    ['🚨 DATA DISRUPTOR DETECTION REPORT 🚨', '', '', ''],
+    ['Generated: ' + new Date().toLocaleString(), '', '', ''],
+    ['Total Responses Analyzed: ' + totalResponses, '', '', ''],
+    ['Total Violations Detected: ' + log.length, '', '', ''],
+    ['', '', '', ''],
+    ['VIOLATION LOG', '', '', ''],
+    ['UID', 'Row', 'Violation Type', 'Description'] // CHANGED: Header is now UID
+  ];
+  
+  // Add violation details
+  log.forEach(function(entry) {
+    reportData.push([
+      entry.uid, // Use entry.uid
+      entry.row,
+      entry.violation,
+      entry.description
+    ]);
+  });
+  
+  // Write data - now all rows have exactly 4 columns
+  reportSheet.getRange(1, 1, reportData.length, 4).setValues(reportData);
+  
+  // Format report
+  reportSheet.getRange(1, 1, 1, 4).merge()
+    .setFontSize(16)
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center')
+    .setBackground('#cc0000')
+    .setFontColor('#ffffff');
+  
+  reportSheet.getRange(2, 1, 4, 4).setFontStyle('italic');
+  
+  reportSheet.getRange(6, 1, 1, 4).merge()
+    .setFontSize(14)
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center')
+    .setBackground('#434343')
+    .setFontColor('#ffffff');
+  
+  reportSheet.getRange(7, 1, 1, 4)
+    .setFontWeight('bold')
+    .setBackground('#666666')
+    .setFontColor('#ffffff');
+  
+  // Set column widths
+  reportSheet.setColumnWidth(1, 100); // UID
+  reportSheet.setColumnWidth(2, 60);
+  reportSheet.setColumnWidth(3, 200);
+  reportSheet.setColumnWidth(4, 400);
+  
+  // Freeze header rows
+  reportSheet.setFrozenRows(7);
+  
+  // Add alternating row colors
+  if (log.length > 0) {
+    const dataRange = reportSheet.getRange(8, 1, log.length, 4);
+    const rule = SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=ISEVEN(ROW())')
+      .setBackground('#f3f3f3')
+      .setRanges([dataRange])
+      .build();
+    
+    reportSheet.setConditionalFormatRules([rule]);
+  }
+}
