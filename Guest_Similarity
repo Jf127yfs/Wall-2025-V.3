@@ -42,12 +42,12 @@ function getCompatibilityMatches() {
     const cleanData = cleanSheet.getDataRange().getValues();
     const cleanHeaders = cleanData[0];
     
-    // Find columns in Form Responses (Clean) - using Config.gs constants
-    const screenNameCol = SCREEN_NAME_COL - 1; // 0-indexed
-    const photoUrlCol = PHOTO_URL_COL - 1;     // 0-indexed
-    const musicCol = MUSIC_PREF_COL - 1;       // 0-indexed
-    const zodiacCol = ZODIAC_COL - 1;          // 0-indexed
-    const interestsCol = INTERESTS_COL - 1;    // 0-indexed
+    // Find columns in Form Responses (Clean) - based on Master_Desc
+    const screenNameCol = 21; // Column 22 (0-indexed = 21) "Screen Name"
+    const photoUrlCol = 25;   // Column 26 (0-indexed = 25) "Photo URL"
+    const musicCol = 15;      // Column 16 (0-indexed = 15) "Music Preference"
+    const zodiacCol = 2;      // Column 3 (0-indexed = 2) "Zodiac Sign"
+    const interestsCol = 14;  // Column 15 (0-indexed = 14) "Your General Interests (Choose 3)"
     
     // Build guest lookup map from Form Responses (Clean)
     const guestMap = {};
@@ -325,12 +325,12 @@ function getCompatibilityMatches() {
     const cleanData = cleanSheet.getDataRange().getValues();
     const cleanHeaders = cleanData[0];
     
-    // Find columns in Form Responses (Clean) - using Config.gs constants
-    const screenNameCol = SCREEN_NAME_COL - 1; // 0-indexed
-    const photoUrlCol = PHOTO_URL_COL - 1;     // 0-indexed
-    const musicCol = MUSIC_PREF_COL - 1;       // 0-indexed
-    const zodiacCol = ZODIAC_COL - 1;          // 0-indexed
-    const interestsCol = INTERESTS_COL - 1;    // 0-indexed
+    // Find columns in Form Responses (Clean) - based on Master_Desc
+    const screenNameCol = 21; // Column 22 (0-indexed = 21) "Screen Name"
+    const photoUrlCol = 25;   // Column 26 (0-indexed = 25) "Photo URL"
+    const musicCol = 15;      // Column 16 (0-indexed = 15) "Music Preference"
+    const zodiacCol = 2;      // Column 3 (0-indexed = 2) "Zodiac Sign"
+    const interestsCol = 14;  // Column 15 (0-indexed = 14) "Your General Interests (Choose 3)"
     
     // Build guest lookup map from Form Responses (Clean)
     const guestMap = {};

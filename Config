@@ -11,18 +11,6 @@ const DDD_REPORT_SHEET = 'DDD Report';
 const FORM_RESPONSES_ORIGINAL = 'Form Responses 1';
 const REPORTS_MASTER_SHEET = 'Pan_Master';
 
-// Pan Analytics Sheet Names (from Pan_Analytics.gs)
-const PA_SOURCE_SHEET = 'Form Responses 1';
-const PA_CLEAN_SHEET = 'Form Responses (Clean)';
-const PA_DISTS_SHEET = 'Distributions (Clean)';
-const PAN_DICT_SHEET = 'Pan_Dict';
-const PAN_MASTER_SHEET = 'Pan_Master';
-
-// Analytics Report Master Sheet Names (from Analytics_Report_Master.gs)
-const MASTER_SHEET = 'Pan_Master';
-const REPORT_SHEET = 'Label_Report';
-const MASTER_DESC_SHEET = 'Master_Desc';
-
 // DRIVE CONFIGURATION
 const PHOTOS_FOLDER_NAME = 'Event Guest Photos';
 const WALL_TARGET_ADDRESS = '5317 Charlotte St, Kansas City, MO 64110';
@@ -113,14 +101,3 @@ const COLOR_PALETTE = [
   'rgba(255, 140, 0, 1)', 'rgba(50, 205, 50, 1)', 'rgba(255, 192, 203, 1)',
   'rgba(64, 224, 208, 1)', 'rgba(238, 130, 238, 1)'
 ];
-
-// ANALYTICS REPORT MASTER CONSTANTS (from Analytics_Report_Master.gs)
-const LABEL_COLUMN_NAME = 'Guest Label';
-const PARTY_MONTH = 10;
-const PARTY_DAY = 25;
-const BIRTHDAY_WINDOW_DAYS = 10; // +/- 10 days from Oct 25
-const OLD_SOUL_AGE_CODES = [1, 2];
-const OLD_SOUL_MUSIC_CODES = [1]; // Pop music code
-const HOST_VIP_CODES = [5, 6, 7];
-const PARTY_STARTER_THRESHOLD = 4;
-const GAMING_MUSIC_CODES = [1, 2, 3, 4, 6];

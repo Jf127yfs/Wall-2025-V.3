@@ -6,8 +6,17 @@
 
 const MASTER_DESC_SHEET = 'Master_Desc';
 
-// NOTE: Menu creation moved to MenuBuilder.gs
-// This prevents conflicts with other onOpen() functions
+/**
+ * Add menu item to Google Sheets UI
+ * Run this automatically when spreadsheet opens
+ */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('📋 Documentation')
+    .addItem('Generate Master_Desc', 'generateMasterDesc')
+    .addItem('Refresh All Analytics', 'refreshAllAnalytics')
+    .addToUi();
+}
 
 /**
  * Main function: Generate Master_Desc sheet
